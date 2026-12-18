@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tripura State Civil Services - Gender-Specific Leave Calculator with Service Projection</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.2/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        .form-group input, .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .gender-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 8px;
+        }
+        .gender-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .gender-option:hover {
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+        .gender-option.selected {
+            border-color: #667eea;
+            background-color: #667eea;
+            color: white;
+        }
+        .gender-option input[type="radio"] {
+            margin: 0;
+            width: auto;
+            height: auto;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(45deg, #36d1dc, #5b86e5);
+            color: white;
+        }
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(54, 209, 220, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            color: white;
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+        }
+        .results {
+            display: none;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .summary-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        .summary-card p {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 14px;
+        }
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .disclaimer {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 0 8px 8px 0;
+        }
+        .disclaimer h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .prepared {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 0 8px 8px 0;
+        }
+        .prepared h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .warning h4 {
+            margin-bottom: 10px;
+            color: #d63031;
+        }
+        .section-header {
+            color: #333;
+            margin: 30px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            font-size: 1.5rem;
+        }
+        .info-section {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #36d1dc;
+        }
+        .info-section h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .info-section ul {
+            margin-left: 20px;
+        }
+        .info-section li {
+            margin: 5px 0;
+            color: #34495e;
+        }
+        .gender-specific {
+            background: #e8f5e8;
+            border-left: 5px solid #4caf50;
+        }
+        .gender-specific h4 {
+            color: #2e7d32;
+        }
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #000;
+        }
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            th, td {
+                padding: 8px;
+                font-size: 12px;
+            }
+            .gender-options {
+                flex-direction: column;
+            }
+        }
+        .highlight {
+            background: linear-gradient(45deg, #ffeaa7, #fdcb6e);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏛️ Tripura State Civil Services</h1>
+            <p>Gender-Specific Leave Calculator with Whole Service Projection - Rules 1986 (Amended 2019)</p>
+        </div>
+        <div class="card">
+            <div id="error-message" class="error-message"></div>
+            
+            <form id="leaveForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="employeeName">Employee Name *</label>
+                        <input type="text" id="employeeName" name="employeeName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Gender *</label>
+                        <div class="gender-options">
+                            <div class="gender-option" onclick="selectGender('male')">
+                                <input type="radio" id="male" name="gender" value="male" required>
+                                <label for="male">👨 Male</label>
+                            </div>
+                            <div class="gender-option" onclick="selectGender('female')">
+                                <input type="radio" id="female" name="gender" value="female" required>
+                                <label for="female">👩 Female</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dateOfBirth">Date of Birth (DD/MM/YYYY) *</label>
+                        <input type="text" id="dateOfBirth" name="dateOfBirth" placeholder="15/09/1980" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="joiningDate">Joining Date (DD/MM/YYYY) *</label>
+                        <input type="text" id="joiningDate" name="joiningDate" placeholder="01/01/2000" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="currentDate">Current Date (DD/MM/YYYY) *</label>
+                        <input type="text" id="currentDate" name="currentDate" value="15/09/2025" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="retirementAge">Retirement Age</label>
+                        <input type="number" id="retirementAge" name="retirementAge" value="60" min="55" max="65">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="availedEL">Availed Earned Leave (Days)</label>
+                        <input type="number" id="availedEL" name="availedEL" value="0" min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="availedHPL">Availed Half Pay Leave (Days)</label>
+                        <input type="number" id="availedHPL" name="availedHPL" value="0" min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="unapprovedAbsence">Total Days of Unapproved Absence</label>
+                        <input type="number" id="unapprovedAbsence" name="unapprovedAbsence" value="0" min="0" 
+                               title="Days absent without applying for leave (treated as dies non)">
+                    </div>
+
+                    <!-- Gender-specific leave inputs -->
+                    <div id="genderSpecificInputs" style="display: none; grid-column: 1 / -1;">
+                        <div class="form-grid">
+                            <div class="form-group" id="maternityLeaveGroup" style="display: none;">
+                                <label for="availedMaternity">Availed Maternity Leave (Days)</label>
+                                <input type="number" id="availedMaternity" name="availedMaternity" value="0" min="0" max="180">
+                            </div>
+                            
+                            <div class="form-group" id="paternityLeaveGroup" style="display: none;">
+                                <label for="availedPaternity">Availed Paternity Leave (Days)</label>
+                                <input type="number" id="availedPaternity" name="availedPaternity" value="0" min="0" max="7">
+                            </div>
+                            
+                            <div class="form-group" id="childCareLeaveGroup" style="display: none;">
+                                <label for="availedChildCare">Availed Child Care Leave (Days)</label>
+                                <input type="number" id="availedChildCare" name="availedChildCare" value="0" min="0" max="730">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">📊 Calculate Leave Balance</button>
+                    <button type="button" id="simulateLeave" class="btn btn-secondary">🎯 Simulate Avail Leave</button>
+                    <button type="button" id="generatePDF" class="btn btn-success">📄 Download PDF Report</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="results" class="results">
+            <div class="card">
+                <h2 class="section-header">📋 Employee Details & Service Summary</h2>
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <h3>📅 Total Service</h3>
+                        <p id="totalService">-</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>✅ Effective Service</h3>
+                        <p id="effectiveService">-</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>🎂 Current Age</h3>
+                        <p id="currentAge">-</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>🏁 Service to Retirement</h3>
+                        <p id="serviceTillRetirement">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-header">📊 Current Leave Balances</h2>
+                <div class="table-container">
+                    <table id="currentBalanceTable">
+                        <thead>
+                            <tr>
+                                <th>Leave Type</th>
+                                <th>Credited Days</th>
+                                <th>Availed Days</th>
+                                <th>Available Balance</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="currentBalanceBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="section-header">🔮 Whole Service Projection (Till Retirement)</h2>
+                <div class="table-container">
+                    <table id="projectionTable">
+                        <thead>
+                            <tr>
+                                <th>Leave Type</th>
+                                <th>Total Projected Credited</th>
+                                <th>Max Accumulable</th>
+                                <th>Potential Lapsed/Erased</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projectionBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="info-section">
+                    <h4>💰 Leaves Available Without Financial Loss</h4>
+                    <ul>
+                        <li><span class="highlight">Earned Leave (EL)</span> - Full pay salary maintained</li>
+                        <li><span class="highlight">Commuted Leave</span> - Full pay salary maintained (on medical certificate)</li>
+                        <li id="genderSpecificFullPay"></li>
+                    </ul>
+                </div>
+
+                <div class="info-section gender-specific" id="genderSpecificSection" style="display: none;">
+                    <h4 id="genderSpecificTitle">🎯 Gender-Specific Leaves Available</h4>
+                    <ul id="genderSpecificList">
+                    </ul>
+                </div>
+
+                <div class="info-section">
+                    <h4>📈 Leaves Not Affecting Service Lifecycle</h4>
+                    <ul>
+                        <li><span class="highlight">Earned Leave</span> - Counts as qualifying service for pension/increments</li>
+                        <li><span class="highlight">Half Pay Leave</span> - Counts as qualifying service for pension/increments</li>
+                        <li><span class="highlight">Commuted Leave</span> - Counts as qualifying service for pension/increments</li>
+                        <li><span class="highlight">Leave Not Due</span> - Counts as qualifying service for pension/increments</li>
+                        <li id="genderSpecificCounting"></li>
+                        <li><strong>Note:</strong> Extraordinary Leave counts only if total doesn't exceed 5 years in entire service</li>
+                    </ul>
+                </div>
+
+                <div class="info-section">
+                    <h4>💵 Encashment at Retirement</h4>
+                    <ul>
+                        <li><span class="highlight">Earned Leave</span> - Up to 300 days encashable at retirement</li>
+                        <li><strong>Formula:</strong> Cash = (Basic Pay + DA) ÷ 30 × Days</li>
+                        <li><strong>Other Leaves:</strong> Half Pay Leave, Commuted Leave, Gender-specific leaves - Not encashable</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="unapprovedWarning" class="warning" style="display: none;">
+                <h4>⚠️ Unapproved Absence Impact</h4>
+                <p id="unapprovedText"></p>
+            </div>
+
+            <div class="disclaimer">
+                <h3>📝 Important Disclaimer</h3>
+                <p><strong>This calculator is for reference purposes only.</strong> The calculations are based on the Tripura State Civil Services (Leave) Rules, 1986 (as amended up to 2019). Unapproved absences are treated as "dies non" per the rules, which affects service calculations for leave earning, increments, and pension. Always verify with your official leave account and consult the appropriate authority for final leave calculations and approvals.</p>
+            </div>
+
+            <div class="prepared">
+                <h3>👨‍💼 Project Information</h3>
+                <p><strong>This project is prepared by Abhijit Malakar, L.D. Clerk of the Directorate of Health Services, Government of Tripura.</strong> The calculator implements gender-specific leave provisions as per the latest amendments to ensure accurate leave calculations for both male and female government employees.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Simulate Leave -->
+    <div id="leaveModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div class="modal-header">
+                <h2>🎯 Simulate Availing Leave</h2>
+                <p>Select leave type and enter days to simulate</p>
+            </div>
+            <div class="form-group">
+                <label for="leaveType">Leave Type:</label>
+                <select id="leaveType" style="padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; width: 100%;">
+                    <option value="EL">Earned Leave (EL)</option>
+                    <option value="HPL">Half Pay Leave (HPL)</option>
+                    <!-- Gender-specific options will be added dynamically -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="leaveDays">Number of Days:</label>
+                <input type="number" id="leaveDays" min="1" style="padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; width: 100%;">
+            </div>
+            <div class="button-group" style="margin-top: 20px;">
+                <button type="button" id="applyLeave" class="btn btn-primary">Apply Leave</button>
+                <button type="button" id="cancelLeave" class="btn" style="background: #6c757d; color: white;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let calculationData = {};
+        let selectedGender = null;
+
+        // Gender selection functionality
+        function selectGender(gender) {
+            selectedGender = gender;
+            
+            // Update radio button
+            document.getElementById(gender).checked = true;
+            
+            // Update UI
+            document.querySelectorAll('.gender-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            document.querySelector(`[onclick="selectGender('${gender}')"]`).classList.add('selected');
+            
+            // Show/hide gender-specific inputs
+            showGenderSpecificInputs(gender);
+            
+            // Update simulate leave options
+            updateSimulateLeaveOptions(gender);
+        }
+
+        function showGenderSpecificInputs(gender) {
+            const genderInputs = document.getElementById('genderSpecificInputs');
+            const maternityGroup = document.getElementById('maternityLeaveGroup');
+            const paternityGroup = document.getElementById('paternityLeaveGroup');
+            const childCareGroup = document.getElementById('childCareLeaveGroup');
+            
+            genderInputs.style.display = 'block';
+            
+            if (gender === 'female') {
+                maternityGroup.style.display = 'block';
+                childCareGroup.style.display = 'block';
+                paternityGroup.style.display = 'none';
+                document.getElementById('availedPaternity').value = '0';
+            } else {
+                paternityGroup.style.display = 'block';
+                maternityGroup.style.display = 'none';
+                childCareGroup.style.display = 'none';
+                document.getElementById('availedMaternity').value = '0';
+                document.getElementById('availedChildCare').value = '0';
+            }
+        }
+
+        function updateSimulateLeaveOptions(gender) {
+            const leaveType = document.getElementById('leaveType');
+            
+            // Remove existing gender-specific options
+            const genderOptions = leaveType.querySelectorAll('[data-gender]');
+            genderOptions.forEach(option => option.remove());
+            
+            // Add gender-specific options
+            if (gender === 'female') {
+                const maternityOption = document.createElement('option');
+                maternityOption.value = 'MATERNITY';
+                maternityOption.textContent = 'Maternity Leave (up to 180 days)';
+                maternityOption.setAttribute('data-gender', 'female');
+                leaveType.appendChild(maternityOption);
+                
+                const childCareOption = document.createElement('option');
+                childCareOption.value = 'CHILDCARE';
+                childCareOption.textContent = 'Child Care Leave (up to 730 days)';
+                childCareOption.setAttribute('data-gender', 'female');
+                leaveType.appendChild(childCareOption);
+            } else if (gender === 'male') {
+                const paternityOption = document.createElement('option');
+                paternityOption.value = 'PATERNITY';
+                paternityOption.textContent = 'Paternity Leave (up to 7 days)';
+                paternityOption.setAttribute('data-gender', 'male');
+                leaveType.appendChild(paternityOption);
+            }
+        }
+
+        // Utility functions
+        function parseDate(dateStr) {
+            const parts = dateStr.split('/');
+            if (parts.length !== 3) return null;
+            return new Date(parts[2], parts[1] - 1, parts[0]);
+        }
+
+        function formatDate(date) {
+            return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+        }
+
+        function calculateDaysDifference(date1, date2) {
+            const timeDiff = Math.abs(date2.getTime() - date1.getTime());
+            return Math.ceil(timeDiff / (1000 * 3600 * 24));
+        }
+
+        function addMonths(date, months) {
+            const result = new Date(date);
+            result.setMonth(result.getMonth() + months);
+            return result;
+        }
+
+        function calculateCompletedMonths(startDate, endDate, periodStart, periodEnd) {
+            const actualStart = startDate > periodStart ? startDate : periodStart;
+            const actualEnd = endDate < periodEnd ? endDate : periodEnd;
+            
+            if (actualStart > actualEnd) return 0;
+            
+            const months = (actualEnd.getFullYear() - actualStart.getFullYear()) * 12 + 
+                          (actualEnd.getMonth() - actualStart.getMonth()) + 
+                          (actualEnd.getDate() >= actualStart.getDate() ? 1 : 0);
+            
+            return Math.max(0, months);
+        }
+
+        function validateForm() {
+            const fields = ['employeeName', 'dateOfBirth', 'joiningDate', 'currentDate'];
+            
+            for (let field of fields) {
+                const value = document.getElementById(field).value.trim();
+                if (!value) {
+                    showError(`${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required.`);
+                    return false;
+                }
+            }
+
+            if (!selectedGender) {
+                showError('Please select gender.');
+                return false;
+            }
+            
+            // Validate dates
+            const dob = parseDate(document.getElementById('dateOfBirth').value);
+            const joining = parseDate(document.getElementById('joiningDate').value);
+            const current = parseDate(document.getElementById('currentDate').value);
+            const retirementAge = parseInt(document.getElementById('retirementAge').value);
+            
+            if (!dob || !joining || !current) {
+                showError('Please enter valid dates in DD/MM/YYYY format.');
+                return false;
+            }
+            
+            if (joining >= current) {
+                showError('Joining date must be before current date.');
+                return false;
+            }
+            
+            if (dob >= current) {
+                showError('Date of birth must be before current date.');
+                return false;
+            }
+            
+            const retirementDate = addMonths(dob, retirementAge * 12);
+            if (current >= retirementDate) {
+                showError('Current date must be before retirement date.');
+                return false;
+            }
+            
+            const unapproved = parseInt(document.getElementById('unapprovedAbsence').value) || 0;
+            const totalServiceDays = calculateDaysDifference(joining, current);
+            
+            if (unapproved > totalServiceDays) {
+                showError('Unapproved absence days cannot exceed total service days.');
+                return false;
+            }
+            
+            hideError();
+            return true;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function calculateCurrentEarnedLeave(joining, current, effectiveServiceDays, totalServiceDays) {
+            let credited = 0;
+            let breakdown = [];
+            
+            // Calculate from joining year to current year
+            let currentYear = joining.getFullYear();
+            const endYear = current.getFullYear();
+            
+            while (currentYear <= endYear) {
+                // First half-year (Jan-Jun)
+                const firstHalfStart = new Date(currentYear, 0, 1);
+                const firstHalfEnd = new Date(currentYear, 5, 30);
+                
+                // Second half-year (Jul-Dec)
+                const secondHalfStart = new Date(currentYear, 6, 1);
+                const secondHalfEnd = new Date(currentYear, 11, 31);
+                
+                // Check first half
+                if (joining <= firstHalfEnd && current >= firstHalfStart) {
+                    let halfYearCredit = 0;
+                    if (joining <= firstHalfStart && current >= firstHalfEnd) {
+                        halfYearCredit = 15;
+                    } else {
+                        const monthsServed = calculateCompletedMonths(joining, current, firstHalfStart, firstHalfEnd);
+                        halfYearCredit = Math.round(2.5 * monthsServed);
+                    }
+                    if (halfYearCredit > 0) {
+                        credited += halfYearCredit;
+                        breakdown.push(`${currentYear} Jan-Jun: ${halfYearCredit} days`);
+                    }
+                }
+                
+                // Check second half
+                if (joining <= secondHalfEnd && current >= secondHalfStart) {
+                    let halfYearCredit = 0;
+                    if (joining <= secondHalfStart && current >= secondHalfEnd) {
+                        halfYearCredit = 15;
+                    } else {
+                        const monthsServed = calculateCompletedMonths(joining, current, secondHalfStart, secondHalfEnd);
+                        halfYearCredit = Math.round(2.5 * monthsServed);
+                    }
+                    if (halfYearCredit > 0) {
+                        credited += halfYearCredit;
+                        breakdown.push(`${currentYear} Jul-Dec: ${halfYearCredit} days`);
+                    }
+                }
+                
+                currentYear++;
+            }
+            
+            return { elCredited: credited, elBreakdown: breakdown };
+        }
+
+        function calculateWholeServiceProjection(joining, retirementDate, unapprovedDays) {
+            const totalServiceDays = calculateDaysDifference(joining, retirementDate);
+            const effectiveServiceDays = totalServiceDays - unapprovedDays;
+            const totalServiceYears = totalServiceDays / 365.25;
+            const effectiveServiceYears = effectiveServiceDays / 365.25;
+            
+            const totalHalfYears = Math.floor(totalServiceYears * 2);
+            
+            const joiningMonth = joining.getMonth();
+            const joiningHalfYearMonths = joiningMonth < 6 ? (6 - joiningMonth) : (12 - joiningMonth);
+            const proratedFirstHalf = Math.round(joiningHalfYearMonths * 2.5);
+            const fullHalfYears = totalHalfYears - 1;
+            
+            const totalELCredited = proratedFirstHalf + (fullHalfYears * 15);
+            const adjustedELCredited = Math.round(totalELCredited * (effectiveServiceDays / totalServiceDays));
+            
+            const totalHPLCredited = Math.floor(effectiveServiceYears) * 20;
+            
+            return {
+                totalServiceYears: Math.floor(totalServiceYears),
+                effectiveServiceYears: Math.floor(effectiveServiceYears),
+                elProjected: adjustedELCredited,
+                hplProjected: totalHPLCredited
+            };
+        }
+
+        function calculateLeaveBalance() {
+            if (!validateForm()) return;
+            
+            const employeeName = document.getElementById('employeeName').value;
+            const gender = selectedGender;
+            const dob = parseDate(document.getElementById('dateOfBirth').value);
+            const joining = parseDate(document.getElementById('joiningDate').value);
+            const current = parseDate(document.getElementById('currentDate').value);
+            const retirementAge = parseInt(document.getElementById('retirementAge').value);
+            const availedEL = parseInt(document.getElementById('availedEL').value) || 0;
+            const availedHPL = parseInt(document.getElementById('availedHPL').value) || 0;
+            const unapprovedDays = parseInt(document.getElementById('unapprovedAbsence').value) || 0;
+            
+            // Gender-specific leave data
+            const availedMaternity = parseInt(document.getElementById('availedMaternity').value) || 0;
+            const availedPaternity = parseInt(document.getElementById('availedPaternity').value) || 0;
+            const availedChildCare = parseInt(document.getElementById('availedChildCare').value) || 0;
+            
+            const retirementDate = addMonths(dob, retirementAge * 12);
+            
+            // Calculate current service details
+            const totalServiceDays = calculateDaysDifference(joining, current);
+            const effectiveServiceDays = totalServiceDays - unapprovedDays;
+            const totalServiceYears = Math.floor(totalServiceDays / 365.25);
+            const effectiveServiceYears = Math.floor(effectiveServiceDays / 365.25);
+            
+            const currentAge = Math.floor(calculateDaysDifference(dob, current) / 365.25);
+            const serviceTillRetirement = Math.floor(calculateDaysDifference(current, retirementDate) / 365.25);
+            
+            // Calculate current leave balances
+            const { elCredited } = calculateCurrentEarnedLeave(joining, current, effectiveServiceDays, totalServiceDays);
+            const elBalance = Math.min(300, elCredited - availedEL);
+            const hplCredited = effectiveServiceYears * 20;
+            const hplBalance = hplCredited - availedHPL;
+            
+            // Gender-specific leave calculations
+            const maternityBalance = gender === 'female' ? (180 - availedMaternity) : 0;
+            const paternityBalance = gender === 'male' ? (7 - availedPaternity) : 0;
+            const childCareBalance = gender === 'female' ? (730 - availedChildCare) : 0;
+            
+            // Conditional leaves
+            const commutedLeaveMax = Math.min(Math.floor(hplBalance / 2), 180);
+            const leaveNotDueMax = Math.min(hplBalance, 360);
+            
+            // Whole service projection
+            const projection = calculateWholeServiceProjection(joining, retirementDate, unapprovedDays);
+            
+            // Store calculation data
+            calculationData = {
+                employeeName, gender, dob, joining, current, retirementDate, retirementAge,
+                totalServiceYears, effectiveServiceYears, currentAge, serviceTillRetirement,
+                elCredited, elBalance, availedEL,
+                hplCredited, hplBalance, availedHPL,
+                commutedLeaveMax, leaveNotDueMax,
+                maternityBalance, paternityBalance, childCareBalance,
+                availedMaternity, availedPaternity, availedChildCare,
+                unapprovedDays, projection
+            };
+            
+            // Update UI
+            updateSummaryCards();
+            updateCurrentBalanceTable();
+            updateProjectionTable();
+            updateGenderSpecificInformation();
+            updateUnapprovedWarning();
+            
+            // Show results
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function updateSummaryCards() {
+            document.getElementById('totalService').textContent = `${calculationData.totalServiceYears} years`;
+            document.getElementById('effectiveService').textContent = `${calculationData.effectiveServiceYears} years`;
+            document.getElementById('currentAge').textContent = `${calculationData.currentAge} years`;
+            document.getElementById('serviceTillRetirement').textContent = `${calculationData.serviceTillRetirement} years`;
+        }
+
+        function updateCurrentBalanceTable() {
+            const tbody = document.getElementById('currentBalanceBody');
+            tbody.innerHTML = '';
+            
+            const currentBalances = [
+                {
+                    type: 'Earned Leave (EL)',
+                    credited: calculationData.elCredited,
+                    availed: calculationData.availedEL,
+                    balance: calculationData.elBalance,
+                    notes: calculationData.unapprovedDays > 0 ? 'Adjusted for unapproved absence' : 'Max accumulation: 300 days'
+                },
+                {
+                    type: 'Half Pay Leave (HPL)',
+                    credited: calculationData.hplCredited,
+                    availed: calculationData.availedHPL,
+                    balance: calculationData.hplBalance,
+                    notes: calculationData.unapprovedDays > 0 ? 'Based on effective service' : '20 days per completed year'
+                }
+            ];
+
+            // Add gender-specific leaves
+            if (calculationData.gender === 'female') {
+                currentBalances.push({
+                    type: 'Maternity Leave',
+                    credited: 180,
+                    availed: calculationData.availedMaternity,
+                    balance: calculationData.maternityBalance,
+                    notes: 'Max 180 days (with <2 surviving children)'
+                });
+                currentBalances.push({
+                    type: 'Child Care Leave',
+                    credited: 730,
+                    availed: calculationData.availedChildCare,
+                    balance: calculationData.childCareBalance,
+                    notes: 'Max 730 days entire service (children <18 years)'
+                });
+            } else if (calculationData.gender === 'male') {
+                currentBalances.push({
+                    type: 'Paternity Leave',
+                    credited: 7,
+                    availed: calculationData.availedPaternity,
+                    balance: calculationData.paternityBalance,
+                    notes: 'Max 7 days (with <2 surviving children)'
+                });
+            }
+
+            // Add common leaves
+            currentBalances.push(
+                {
+                    type: 'Commuted Leave',
+                    credited: 'N/A',
+                    availed: 'N/A',
+                    balance: calculationData.commutedLeaveMax,
+                    notes: 'Max 50% of HPL balance (with medical cert.)'
+                },
+                {
+                    type: 'Leave Not Due',
+                    credited: 'N/A',
+                    availed: 'N/A',
+                    balance: calculationData.leaveNotDueMax,
+                    notes: 'Advance against future HPL (max 360 days lifetime)'
+                },
+                {
+                    type: 'Extraordinary Leave',
+                    credited: 'N/A',
+                    availed: 'N/A',
+                    balance: 'Case-based',
+                    notes: 'Apply when no other leave available'
+                }
+            );
+            
+            currentBalances.forEach(balance => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${balance.type}</strong></td>
+                    <td>${balance.credited}</td>
+                    <td>${balance.availed}</td>
+                    <td><strong>${balance.balance}</strong></td>
+                    <td>${balance.notes}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateProjectionTable() {
+            const tbody = document.getElementById('projectionBody');
+            tbody.innerHTML = '';
+            
+            const elLapsed = Math.max(0, calculationData.projection.elProjected - 300);
+            
+            const projections = [
+                {
+                    type: 'Earned Leave (EL)',
+                    totalProjected: calculationData.projection.elProjected,
+                    maxAccumulable: 300,
+                    lapsed: elLapsed,
+                    notes: elLapsed > 0 ? `${elLapsed} days may lapse if not availed` : 'No lapse if managed properly'
+                },
+                {
+                    type: 'Half Pay Leave (HPL)',
+                    totalProjected: calculationData.projection.hplProjected,
+                    maxAccumulable: 'Unlimited',
+                    lapsed: 0,
+                    notes: 'No maximum limit, never lapses'
+                }
+            ];
+
+            // Add gender-specific projections
+            if (calculationData.gender === 'female') {
+                projections.push({
+                    type: 'Maternity Leave',
+                    totalProjected: '180 days',
+                    maxAccumulable: '180 days',
+                    lapsed: 'N/A',
+                    notes: 'Available throughout service (conditions apply)'
+                });
+                projections.push({
+                    type: 'Child Care Leave',
+                    totalProjected: '730 days',
+                    maxAccumulable: '730 days',
+                    lapsed: 'N/A',
+                    notes: 'Total lifetime limit for entire service'
+                });
+            } else if (calculationData.gender === 'male') {
+                projections.push({
+                    type: 'Paternity Leave',
+                    totalProjected: '7 days per child',
+                    maxAccumulable: '7 days per child',
+                    lapsed: 'N/A',
+                    notes: 'Available per child birth (conditions apply)'
+                });
+            }
+
+            projections.push(
+                {
+                    type: 'Commuted Leave',
+                    totalProjected: 'Variable',
+                    maxAccumulable: '50% of HPL',
+                    lapsed: 'N/A',
+                    notes: 'Depends on HPL balance at time of application'
+                },
+                {
+                    type: 'Leave Not Due',
+                    totalProjected: 'Variable',
+                    maxAccumulable: 'HPL Balance',
+                    lapsed: 'N/A',
+                    notes: 'Advance leave, debited from future HPL'
+                },
+                {
+                    type: 'Extraordinary Leave',
+                    totalProjected: 'Case-based',
+                    maxAccumulable: 'As per rules',
+                    lapsed: 'N/A',
+                    notes: 'Granted in special circumstances only'
+                }
+            );
+
+            projections.forEach(proj => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${proj.type}</strong></td>
+                    <td>${proj.totalProjected}</td>
+                    <td>${proj.maxAccumulable}</td>
+                    <td><strong>${proj.lapsed}</strong></td>
+                    <td>${proj.notes}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateGenderSpecificInformation() {
+            const genderSection = document.getElementById('genderSpecificSection');
+            const genderTitle = document.getElementById('genderSpecificTitle');
+            const genderList = document.getElementById('genderSpecificList');
+            const genderFullPay = document.getElementById('genderSpecificFullPay');
+            const genderCounting = document.getElementById('genderSpecificCounting');
+
+            genderSection.style.display = 'block';
+            genderList.innerHTML = '';
+
+            if (calculationData.gender === 'female') {
+                genderTitle.textContent = '👩 Female-Specific Leaves Available';
+                genderFullPay.innerHTML = '<span class="highlight">Maternity Leave</span> - Full pay salary maintained (180 days max)';
+                genderCounting.innerHTML = '<span class="highlight">Maternity & Child Care Leave</span> - Counts as qualifying service for pension/increments';
+
+                const femaleLeaves = [
+                    `<strong>Maternity Leave:</strong> Up to 180 days with full pay (with <2 surviving children)`,
+                    `<strong>Child Care Leave:</strong> Up to 730 days (2 years) during entire service for children <18 years`,
+                    `<strong>Child Care Leave (Disabled):</strong> Up to 730 days for disabled/mentally challenged children up to age 22`,
+                    `<strong>Adoption Leave:</strong> Maternity leave provisions for child adoption (age <5 years)`
+                ];
+
+                femaleLeaves.forEach(leave => {
+                    const li = document.createElement('li');
+                    li.innerHTML = leave;
+                    genderList.appendChild(li);
+                });
+            } else if (calculationData.gender === 'male') {
+                genderTitle.textContent = '👨 Male-Specific Leaves Available';
+                genderFullPay.innerHTML = '<span class="highlight">Paternity Leave</span> - Full pay salary maintained (7 days max)';
+                genderCounting.innerHTML = '<span class="highlight">Paternity Leave</span> - Counts as qualifying service for pension/increments';
+
+                const maleLeaves = [
+                    `<strong>Paternity Leave:</strong> 7 days with full pay at time of child delivery (with <2 surviving children)`,
+                    `<strong>Note:</strong> Cannot be refused under any circumstances and sanctioned in single spell only`
+                ];
+
+                maleLeaves.forEach(leave => {
+                    const li = document.createElement('li');
+                    li.innerHTML = leave;
+                    genderList.appendChild(li);
+                });
+            }
+        }
+
+        function updateUnapprovedWarning() {
+            if (calculationData.unapprovedDays > 0) {
+                const warningDiv = document.getElementById('unapprovedWarning');
+                const warningText = document.getElementById('unapprovedText');
+                warningText.textContent = `Unapproved Absence: ${calculationData.unapprovedDays} days - These periods are automatically treated as 'dies non' (erased from leave records), negatively affecting the employee's service period for increments, pension, leave earning, etc. Effective service reduced from ${calculationData.totalServiceYears} to ${calculationData.effectiveServiceYears} years.`;
+                warningDiv.style.display = 'block';
+            } else {
+                document.getElementById('unapprovedWarning').style.display = 'none';
+            }
+        }
+
+        // PDF Generation
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            
+            if (!document.getElementById('results').style.display || document.getElementById('results').style.display === 'none') {
+                alert('Please calculate leave balance first!');
+                return;
+            }
+
+            const doc = new jsPDF();
+            
+            // Header
+            doc.setFontSize(18);
+            doc.setTextColor(40, 116, 166);
+            doc.text('TRIPURA STATE CIVIL SERVICES', 105, 15, { align: 'center' });
+            doc.setFontSize(14);
+            doc.text('Gender-Specific Leave Balance Report with Service Projection', 105, 25, { align: 'center' });
+            
+            // Employee details
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            
+            const genderIcon = calculationData.gender === 'female' ? '👩' : '👨';
+            doc.text(`Employee Name: ${calculationData.employeeName}`, 20, 40);
+            doc.text(`Gender: ${calculationData.gender.charAt(0).toUpperCase() + calculationData.gender.slice(1)}`, 20, 48);
+            doc.text(`Current Date: ${formatDate(calculationData.current)}`, 20, 56);
+            doc.text(`Total Service: ${calculationData.totalServiceYears} years`, 20, 64);
+            doc.text(`Effective Service: ${calculationData.effectiveServiceYears} years`, 20, 72);
+            doc.text(`Retirement Date: ${formatDate(calculationData.retirementDate)}`, 20, 80);
+            
+            // Current balance table
+            const currentTable = [
+                ['Leave Type', 'Credited', 'Availed', 'Balance', 'Notes']
+            ];
+            
+            document.querySelectorAll('#currentBalanceBody tr').forEach(row => {
+                const cells = Array.from(row.querySelectorAll('td')).map(td => td.textContent.trim());
+                currentTable.push(cells);
+            });
+            
+            doc.setFontSize(12);
+            doc.text('Current Leave Balances:', 20, 93);
+            doc.autoTable({
+                head: [currentTable[0]],
+                body: currentTable.slice(1),
+                startY: 98,
+                theme: 'grid',
+                headStyles: { fillColor: [102, 126, 234], fontSize: 9 },
+                bodyStyles: { fontSize: 8 },
+                margin: { horizontal: 20 }
+            });
+            
+            // Projection table
+            const projectionTable = [
+                ['Leave Type', 'Total Projected', 'Max Accumulable', 'Potential Lapsed', 'Notes']
+            ];
+            
+            document.querySelectorAll('#projectionBody tr').forEach(row => {
+                const cells = Array.from(row.querySelectorAll('td')).map(td => td.textContent.trim());
+                projectionTable.push(cells);
+            });
+            
+            let yPos = doc.lastAutoTable.finalY + 15;
+            doc.text('Whole Service Projection:', 20, yPos);
+            doc.autoTable({
+                head: [projectionTable[0]],
+                body: projectionTable.slice(1),
+                startY: yPos + 5,
+                theme: 'grid',
+                headStyles: { fillColor: [102, 126, 234], fontSize: 9 },
+                bodyStyles: { fontSize: 8 },
+                margin: { horizontal: 20 }
+            });
+            
+            // Gender-specific information
+            yPos = doc.lastAutoTable.finalY + 15;
+            doc.setFontSize(10);
+            doc.setTextColor(46, 125, 50);
+            if (calculationData.gender === 'female') {
+                doc.text('Female-Specific: Maternity (180d), Child Care (730d), Adoption leaves available', 20, yPos);
+            } else {
+                doc.text('Male-Specific: Paternity Leave (7 days) available per child birth', 20, yPos);
+            }
+            
+            // Additional sections
+            yPos += 10;
+            doc.setTextColor(0, 0, 0);
+            doc.text('Leaves Without Financial Loss: Earned Leave, Commuted Leave, Gender-specific leaves', 20, yPos);
+            doc.text('Encashment at Retirement: Up to 300 days EL encashable', 20, yPos + 8);
+            
+            // Unapproved absence warning
+            if (calculationData.unapprovedDays > 0) {
+                yPos += 20;
+                doc.setTextColor(213, 48, 49);
+                const warningText = `Unapproved Absence Impact: ${calculationData.unapprovedDays} days treated as dies non, affecting service calculations.`;
+                const splitText = doc.splitTextToSize(warningText, 170);
+                doc.text(splitText, 20, yPos);
+                yPos += splitText.length * 5;
+            }
+            
+            // Disclaimer
+            yPos += 15;
+            doc.setFontSize(9);
+            doc.setTextColor(100, 100, 100);
+            const disclaimer = 'Based on Tripura State Civil Services (Leave) Rules, 1986 (Amended 2019). Gender-specific leaves as per latest amendments. Unapproved absences treated as dies non. Verify with official account.';
+            const splitDisclaimer = doc.splitTextToSize(disclaimer, 170);
+            doc.text(splitDisclaimer, 20, yPos);
+            
+            // Project prepared by section
+            yPos += splitDisclaimer.length * 5 + 10;
+            doc.setFontSize(9);
+            doc.setTextColor(46, 125, 50);
+            const preparedText = 'This project is prepared by Abhijit Malakar, L.D. Clerk of the Directorate of Health Services, Government of Tripura.';
+            const splitPrepared = doc.splitTextToSize(preparedText, 170);
+            doc.text(splitPrepared, 20, yPos);
+            
+            // Save PDF
+            const fileName = `Gender_Specific_Leave_Report_${calculationData.employeeName.replace(/\s+/g, '_')}_${calculationData.gender}_${formatDate(calculationData.current).replace(/\//g, '_')}.pdf`;
+            doc.save(fileName);
+        }
+
+        // Modal functionality
+        function openLeaveModal() {
+            if (!document.getElementById('results').style.display || document.getElementById('results').style.display === 'none') {
+                alert('Please calculate leave balance first!');
+                return;
+            }
+            document.getElementById('leaveModal').style.display = 'block';
+        }
+
+        function closeLeaveModal() {
+            document.getElementById('leaveModal').style.display = 'none';
+            document.getElementById('leaveDays').value = '';
+        }
+
+        function applySimulatedLeave() {
+            const leaveType = document.getElementById('leaveType').value;
+            const leaveDays = parseInt(document.getElementById('leaveDays').value);
+            
+            if (!leaveDays || leaveDays <= 0) {
+                alert('Please enter valid number of days');
+                return;
+            }
+            
+            let fieldId = '';
+            let maxDays = 0;
+            
+            switch(leaveType) {
+                case 'EL':
+                    fieldId = 'availedEL';
+                    maxDays = 300;
+                    break;
+                case 'HPL':
+                    fieldId = 'availedHPL';
+                    maxDays = 9999;
+                    break;
+                case 'MATERNITY':
+                    fieldId = 'availedMaternity';
+                    maxDays = 180;
+                    break;
+                case 'PATERNITY':
+                    fieldId = 'availedPaternity';
+                    maxDays = 7;
+                    break;
+                case 'CHILDCARE':
+                    fieldId = 'availedChildCare';
+                    maxDays = 730;
+                    break;
+            }
+            
+            if (fieldId) {
+                const currentAvailed = parseInt(document.getElementById(fieldId).value) || 0;
+                const newTotal = currentAvailed + leaveDays;
+                
+                if (newTotal > maxDays) {
+                    alert(`Cannot exceed maximum limit of ${maxDays} days for this leave type.`);
+                    return;
+                }
+                
+                document.getElementById(fieldId).value = newTotal;
+            }
+            
+            closeLeaveModal();
+            calculateLeaveBalance();
+            alert(`Successfully simulated ${leaveDays} days of ${leaveType}!`);
+        }
+
+        // Event listeners
+        document.getElementById('leaveForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculateLeaveBalance();
+        });
+
+        document.getElementById('generatePDF').addEventListener('click', generatePDF);
+        document.getElementById('simulateLeave').addEventListener('click', openLeaveModal);
+
+        // Modal event listeners
+        document.querySelector('.close').addEventListener('click', closeLeaveModal);
+        document.getElementById('cancelLeave').addEventListener('click', closeLeaveModal);
+        document.getElementById('applyLeave').addEventListener('click', applySimulatedLeave);
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('leaveModal');
+            if (event.target === modal) {
+                closeLeaveModal();
+            }
+        });
+
+        // Auto-calculate on input change
+        document.querySelectorAll('#leaveForm input').forEach(input => {
+            input.addEventListener('blur', function() {
+                if (document.getElementById('results').style.display === 'block') {
+                    calculateLeaveBalance();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
